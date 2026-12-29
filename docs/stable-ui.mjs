@@ -1,4 +1,4 @@
-import {cacheName,repo,revision,promptFor} from './stable-core.mjs';
+import {cacheName,repo,revision,promptFor} from './stable-core.mjs?v=6';
 const $=s=>document.getElementById(s);
 let cancel,clock;
 export function tell(container){
@@ -40,7 +40,7 @@ export async function clearCache(){
 function seconds(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 export function runStudio(o,report){
  return new Promise((resolve,reject)=>{
-  const w=new Worker(new URL('./stable-worker.mjs?v=4',import.meta.url),{type:'module'});
+  const w=new Worker(new URL('./stable-worker.mjs?v=6',import.meta.url),{type:'module'});
   $('meter').hidden=false;
   const start=Date.now();
   function elapsed(){$('elapsedJob').textContent=seconds(Math.floor((Date.now()-start)/1000))}

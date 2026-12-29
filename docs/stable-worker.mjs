@@ -1,4 +1,5 @@
-import {cacheName,repo,revision,normal,pcm,promptFor,rate,schedule} from './stable-core.mjs';
+import {cacheName,repo,revision,normal,pcm,promptFor,rate,schedule} from './stable-core.mjs?v=6';
+import {decodeStereo} from './decode.mjs?v=6';
 
 const root=repo+'/resolve/'+revision+'/';
 const base='https://cdn.jsdelivr.net/npm/';
@@ -212,9 +213,12 @@ async function main(o){
  const samples=await sample(c,o,T);
  show('Декодируем стереозвук',92);
  const dec=await graph('decoder_q4');
- const out=await run(dec,m=>input(m,samples,[1,256,T]),null);
+ const out=await decodeStereo(samples,T,
+  (part,n)=>run(dec,m=>input(m,part,[1,256,n]),2*n*4096),
+  (i,n)=>show('Декодируем стереозвук · '+i+' из '+n,91+Math.floor(7*(i-1)/n))
+ );
  show('Собираем WAV',98);operation='WAV';
- const {buffer,stats}=pcm(out,o.seconds);out.dispose();await dec.release();
+ const {buffer,stats}=pcm(out,o.seconds);await dec.release();
  postMessage({buffer,stats:{...stats,wall:Math.round((performance.now()-start)/1000),cached,net,steps:8},prompt},[buffer]);
 }
 self.onmessage=({data:o})=>main(o).catch(err=>{

@@ -27,6 +27,8 @@ export async function handle(request,storage){
  try{
   const raw=await request.text();if(raw.length>4096)return status(413);
   o=JSON.parse(raw);parse(o);
+  // Long stereo WAVs are rendered on-device, above the buffered response budget.
+  if(o.seconds>30)return status(400);
   if(!Number.isInteger(o.seed)||o.seed<0||o.seed>4294967295)return status(400);
  }catch{return status(400)}
  try{

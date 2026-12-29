@@ -1,7 +1,7 @@
 // PD Studio • RU/EN intent extraction and a conditional autoregressive note model.
 import layers from './weights.mjs';
 export const GENRES=['Deep House','Synthwave','Techno','Ambient','Lo-fi','Drum & Bass'];
-export const LENGTHS=[10,15,20,30];
+export const LENGTHS=[10,15,20,30,60];
 const tempos=[122,102,132,78,83,172], drive=[.67,.55,.88,.22,.33,.92];
 const genreWords=[
  /deep[ -]?house|house|хаус|хауз|диско|танцев|клубн|фанк|groov|dance|disco/,

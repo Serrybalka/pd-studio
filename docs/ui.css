@@ -161,7 +161,7 @@ footer a{text-decoration:none}footer a:hover{color:white}
 #stop,#why{color:var(--active);font-size:14px;padding-block:4px}#why{margin-top:-12px}
 @media(max-width:355px){footer{font-size:10px}#content .option{padding:10px}#feedback{font-size:11px}}
 
-#length{align-items:center;justify-content:space-between;padding-inline:15px;gap:6px;white-space:nowrap;font-size:15px}
-#length span{font-size:13px;font-weight:400;color:#b8bac5}
-@media(max-width:485px){#length{font-size:14px;padding-inline:10px}#length span{font-size:12px}}
-@media(max-width:355px){#length{padding-inline:7px}#length span{font-size:11px}}
+#fileSize{font-size:13px;font-weight:400;color:#b8bac5;white-space:nowrap;font-variant-numeric:tabular-nums}
+#length button[aria-pressed=true]{color:var(--active)}
+@media(max-width:485px){#fileSize{font-size:12px}}
+@media(max-width:355px){#fileSize{font-size:11px}}

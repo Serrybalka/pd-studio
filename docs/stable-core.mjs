@@ -1,5 +1,5 @@
 // Stable Audio 3 Small Music, bundled 4-bit graphs by lsb. All math is client-side.
-import {parse,GENRES,randomSeed} from './model.mjs';
+import {parse,GENRES,randomSeed} from './model.mjs?v=6';
 export const rate=44100;
 export const revision='d523962dc41a9c632a4928ff9e02538bb11f1806';
 export const repo='https://huggingface.co/lsb/stable-audio-3-small-music-onnx';

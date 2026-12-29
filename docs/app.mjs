@@ -1,5 +1,5 @@
-import {ready,confirmFirst,runStudio,tell,clearCache} from './stable-ui.mjs?v=4';
-import { GENRES,parse,clamp } from './model.mjs';
+import {ready,confirmFirst,runStudio,tell,clearCache} from './stable-ui.mjs?v=6';
+import { GENRES,parse,clamp } from './model.mjs?v=6';
 import { illustration,jacket,timeline,peaks } from './art.mjs';
 import demos from './demos.mjs';
 const $=id=>document.getElementById(id);
@@ -55,7 +55,7 @@ function showMode(){
 }
 showMode();
 function setMode(m){
- model=m;stable=m==='stable';local=m==='device'||!hosted;put('model-v2',m);showMode();note();
+ model=m;stable=m==='stable';local=m==='device'||!hosted;put('model-v2',m);showMode();durationUI();note();
 }
 $('mode').onclick=()=>{
  modal('Модель генерации');
@@ -63,7 +63,7 @@ $('mode').onclick=()=>{
  paragraph('Создаёт стереозапись из текста прямо в браузере. Первая загрузка около 700 МБ, затем модель берётся из кеша. Темп и инструменты задают ориентир.');
  const a=choice('PD · На сервере','cloud',()=>setMode('server'));pressed(a,!stable&&!local);a.disabled=!hosted;
  const b=choice('PD · На устройстве','local',()=>setMode('device'));pressed(b,!stable&&local);
- paragraph('Оба режима PD используют прежний лёгкий синтезатор. На сервере текст отправляется в Netlify. После 20 генераций за сутки по UTC или при ошибке PD работает на устройстве.');
+ paragraph('Оба режима PD используют прежний лёгкий синтезатор. Для 10 и 30 секунд в режиме «На сервере» текст отправляется в Netlify. Минутные треки создаются на устройстве. После 20 генераций за сутки по UTC или при ошибке PD работает на устройстве.');
  if(ready()&&!busy)choice('Очистить кеш модели','trash',async()=>{try{await clearCache();note();notify('Кеш модели очищен. Треки сохранены.')}catch{notify('Кеш браузера недоступен')}});
  tell(content);
 };
@@ -71,11 +71,23 @@ $('help').onclick=()=>{
  modal('Как это работает');
  paragraph('Опишите стиль, ритм, настроение и инструменты. Попробуйте «Мягкий дип-хаус, глубокий бас, клавиши и живые ударные, 120 BPM». Ручные настройки имеют приоритет.');
  paragraph('Stable Audio 3 Small Music интерпретирует весь текст. К русскому промпту добавляются английские подсказки. Для точных нюансов попробуйте английский. Хор без слов, стиль и BPM могут отличаться от описания.');
- paragraph('В этой версии создаются треки по 10 секунд. Генерация возможна на процессоре и занимает несколько минут. Оставьте вкладку открытой. На телефонах может не хватить памяти. В разделе «Примеры PD» звучит прежний синтезатор.');
+ paragraph('Доступны 10 секунд, 30 секунд и 1 минута. Минутный трек создаётся целиком. Генерация возможна на процессоре и занимает несколько минут. Оставьте вкладку открытой. На телефонах может не хватить памяти. В разделе «Примеры PD» звучит прежний синтезатор.');
  paragraph('Созданные треки хранятся только в этом браузере. Для постоянного хранения скачайте WAV. Результаты не появляются в эфире.');
  tell(content);choice('Понятно','check',()=>{});
 };
-const seconds=10;
+let seconds=60;
+const durations=[...$('length').querySelectorAll('button')];
+function durationUI(){
+ for(const b of durations)pressed(b,+b.dataset.seconds===seconds);
+ const mb=((44+4*seconds*(stable?44100:32000))/1e6).toFixed(1).replace('.',',');
+ $('fileSize').textContent=mb+' МБ';
+ $('fileSize').title='Размер WAV, стерео';
+}
+for(const b of durations)b.onclick=()=>{
+ seconds=+b.dataset.seconds;
+ durationUI();note();
+};
+durationUI();
 let style=-1,bpm=0,energy=-1,voice='auto',idea=0;
 const input=$('prompt'),options=()=>({prompt:input.value.trim(),seconds,style,bpm,energy,voice});
 const styles=GENRES.map((g,i)=>{
@@ -111,7 +123,7 @@ sync();
 // In the local mode the same engine runs off the UI thread.
 function render(o,progress=()=>{}){
  return new Promise((resolve,reject)=>{
-  const w=new Worker(new URL('./render.mjs',import.meta.url),{type:'module'});
+  const w=new Worker(new URL('./render.mjs?v=6',import.meta.url),{type:'module'});
   const stop=()=>{w.terminate();clearTimeout(timer)},timer=setTimeout(()=>{stop();reject(Error('timeout'))},90000);
   w.onmessage=({data})=>{if(data.progress){progress(data.progress);return}stop();if(data.error)reject(Error('render'));else resolve(data.buffer)};
   w.onerror=()=>{stop();reject(Error('worker'))};w.postMessage(o);
@@ -279,15 +291,18 @@ function nameFor(o){
  while(mine.some(t=>t.name===name))name=first+' '+i++;return name;
 }
 function message(text,error=false){$('why').hidden=true;$('feedback').classList.toggle('bad',error);$('feedback').textContent=text}
-function note(){message(stable?(ready()?'Stable Audio 3 · Генерация на устройстве':'На устройстве · Первая загрузка около 700 МБ'):'PD · Треки сохраняются в этом браузере')}
+function note(){
+ if(stable)message(ready()?(seconds===60?'Stable Audio 3 · Генерация займёт несколько минут':'Stable Audio 3 · Генерация на устройстве'):'На устройстве · Первая загрузка около 700 МБ');
+ else message(!local&&seconds===60?'Минутные треки PD создаются на устройстве':'PD · Треки сохраняются в этом браузере');
+}
 let busy=false;
 $('maker').onsubmit=async e=>{
  e.preventDefault();if(busy)return;
- const o={...options(),seed:seed()};let device=local,fallback='';
+ const o={...options(),seed:seed()};let device=local||o.seconds>30,fallback='';
  try{parse(o)}catch{message('Добавьте описание и оставьте хотя бы один инструмент.',true);input.focus();return}
  const useAI=stable;
  if(useAI&&!await confirmFirst(o,{modal,paragraph,choice,content,box}))return;
- busy=true;$('mode').disabled=true;$('make').disabled=true;$('make').classList.add('busy');$('make').innerHTML=icon('load')+'<span>Создаём трек…</span>';
+ busy=true;for(const b of durations)b.disabled=true;$('mode').disabled=true;$('make').disabled=true;$('make').classList.add('busy');$('make').innerHTML=icon('load')+'<span>Создаём трек…</span>';
  try{
   let data,additional={};
   if(useAI){
@@ -320,7 +335,7 @@ $('maker').onsubmit=async e=>{
     paragraph('Повторная попытка использует загруженные части. Для лёгкого режима выберите PD вверху страницы.');};
   }else message('Не удалось собрать звук. Попробуйте ещё раз в обновлённом браузере.',true);
  }
- finally{busy=false;$('mode').disabled=false;$('make').disabled=false;$('make').classList.remove('busy');$('make').innerHTML=icon('spark')+'<span>Создать трек</span>'}
+ finally{busy=false;for(const b of durations)b.disabled=false;$('mode').disabled=false;$('make').disabled=false;$('make').classList.remove('busy');$('make').innerHTML=icon('spark')+'<span>Создать трек</span>'}
 };
 input.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')$('maker').requestSubmit()};
 note();select(demos[0]);

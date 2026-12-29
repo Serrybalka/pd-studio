@@ -1,4 +1,4 @@
-import {clamp,parse,sequence,randomSeed} from './model.mjs';
+import {clamp,parse,sequence,randomSeed} from './model.mjs?v=6';
 export const SR=32000;
 const tau=Math.PI*2, table=new Float32Array(65536);
 for(let i=0;i<65536;i++)table[i]=Math.sin(i*tau/65536);
