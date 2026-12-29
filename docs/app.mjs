@@ -1,4 +1,4 @@
-import {ready,confirmFirst,runStudio,tell,clearCache} from './stable-ui.mjs?v=3';
+import {ready,confirmFirst,runStudio,tell,clearCache} from './stable-ui.mjs?v=4';
 import { GENRES,LENGTHS,parse,clamp } from './model.mjs';
 import { illustration,jacket,timeline,peaks } from './art.mjs';
 import demos from './demos.mjs';

@@ -4,12 +4,13 @@ const root=repo+'/resolve/'+revision+'/';
 const base='https://cdn.jsdelivr.net/npm/';
 const ortpath=base+'onnxruntime-web@1.26.0/dist/';
 const tokenizerURL=base+'@huggingface/tokenizers@0.1.3/dist/tokenizers.mjs';
-let ort,cache,stage='',cached=true,modelBytes=0,net=0,shown=0,operation='';
+let ort,cache,stage='',cached=true,net=0,shown=0,operation='';
+const counters=new Map();
 const show=(text,percent)=>{stage=text;shown=percent;postMessage({stage,percent,net})};
 const shapes=[];
 const typed={int64:BigInt64Array,int32:Int32Array,uint8:Uint8Array,bool:Uint8Array,float32:Float32Array};
 function progress(){
- const mb=Math.floor(modelBytes/1e6);
+ const mb=Math.floor([...counters.values()].reduce((a,b)=>a+b,0)/1e6);
  show('Файлы модели · '+mb+' из ~683 МБ',Math.min(49,2+Math.floor(mb*47/683)));
 }
 const checksums={
@@ -44,7 +45,7 @@ async function file(path,min,max){
  const r=await cache?.match(url).catch(()=>null);
  if(r){
   const b=await r.arrayBuffer();
-  if(await valid(path,b,min,max)){modelBytes+=b.byteLength;progress();return b}
+  if(await valid(path,b,min,max)){counters.set(path,b.byteLength);progress();return b}
   await cache.delete(url).catch(()=>{});
  }
  if(exact&&cache){
@@ -56,25 +57,25 @@ async function file(path,min,max){
    if(buf.byteLength!==blockSize)break;
    bytes.set(new Uint8Array(buf),offset);idx++;offset+=blockSize;
   }
-  modelBytes+=offset;progress();
+  counters.set(path,offset);progress();
  }
  const clearParts=async()=>{if(cache)while(idx>0)await cache.delete(part(--idx)).catch(()=>{})};
  const controller=new AbortController();
  let timer;
- const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),120000)};
+ const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),300000)};
  reset();
  try{
   const headers=offset?{Range:'bytes='+offset+'-'}:{};
   const res=await fetch(url,{headers,signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-  if(!res.ok||!res.body)throw Error('HTTP '+res.status);
-  if(offset&&res.status!==206){modelBytes-=offset;offset=0}
+  if(!res.ok||!res.body)throw Object.assign(Error('HTTP '+res.status),{status:res.status});
+  if(offset&&res.status!==206){offset=0}
   const rd=res.body.getReader(),pieces=[];let n=offset,last=0;
   while(true){
    const {done,value}=await rd.read();if(done)break;
    reset();
    if(n+value.byteLength>(exact||max)){controller.abort();throw Error('Размер файла превышен')}
    if(bytes)bytes.set(value,n);else pieces.push(value);
-   n+=value.byteLength;net+=value.byteLength;modelBytes+=value.byteLength;
+   n+=value.byteLength;net+=value.byteLength;counters.set(path,n);
    if(bytes&&cache&&cached&&n>=(idx+1)*blockSize&&n<exact){
     const piece=bytes.slice(idx*blockSize,(idx+1)*blockSize);
     try{await cache.put(part(idx),new Response(piece));idx++}catch{cached=false}
@@ -106,16 +107,28 @@ async function prepare(){
  operation='Токенизатор';
  const {Tokenizer}=await import(tokenizerURL);
  // Fetch the largest parts first so that short transfers can fill spare slots.
- const queue=[7,8,9,10,12,5,4,3,0,6,2,11,1,13].map(i=>spec[i]);
+ const queue=[0,1,2,13,6,11,7,8,9,4,3,10,12,5].map(i=>spec[i]);
+ const failures=[];
  let next=0;
  async function lane(){
   while(next<spec.length){
    const [path,min,max]=queue[next++];
-   try{const b=await file(path,Math.round(min*1e6),Math.ceil(max*1e6));data.set(path,b)}
-   catch(e){throw Error(path+': '+e.message)}
+   for(let attempt=0;attempt<4;attempt++){
+    try{
+     const b=await file(path,Math.round(min*1e6),Math.ceil(max*1e6));data.set(path,b);
+     break;
+    }catch(e){
+     if(attempt===3||e.status&&e.status>=400&&e.status<500){
+      failures.push(path+': '+e.message);break;
+     }
+     show('Возобновляем загрузку · попытка '+(attempt+2),shown);
+     await new Promise(resolve=>setTimeout(resolve,3000*2**attempt));
+    }
+   }
   }
  }
- await Promise.all(Array.from({length:8},()=>lane()));
+ await Promise.all(Array.from({length:4},()=>lane()));
+ if(failures.length){operation='Загрузка';throw Error(failures.join(' · '))}
  operation='Подготовка текста';show(operation,50);
  const json=name=>{const key='tokenizer/'+name+'.json',buf=data.get(key);data.delete(key);return JSON.parse(new TextDecoder().decode(buf))};
  return new Tokenizer(json('tokenizer'),json('tokenizer_config'));
