@@ -5,8 +5,8 @@
 <meta name="theme-color" content="#101113"><meta name="robots" content="noindex">
 <meta name="description" content="Создайте электронную мелодию по описанию, послушайте и скачайте в WAV.">
 <title>Студия PD · Генератор музыки</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="ui.css?v=4">
-<script type="module" src="app.mjs?v=4"></script>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="ui.css?v=5">
+<script type="module" src="app.mjs?v=5"></script>
 </head>
 <body>
 <header class="wrap">
@@ -27,7 +27,7 @@
   <div class="line section"><h2>Стиль</h2><button class="auto" type="button" id="automatic" aria-pressed="true"><i data-icon="wand"></i>Из описания</button></div>
   <div id="genres" role="group" aria-label="Стиль музыки"></div>
   <div class="settings">
-   <div><h2>Длительность</h2><div class="segment" id="length" role="group" aria-label="Длительность"></div></div>
+   <div><h2>Длительность</h2><div class="segment" id="length"><strong>10 с</strong><span>WAV · до 1,8 МБ</span></div></div>
    <div><div class="line"><label for="tempo">Темп, BPM</label><button id="autoTempo" type="button">Авто</button></div>
     <div class="step"><button type="button" id="minus" aria-label="Уменьшить темп"><i data-icon="minus"></i></button><input id="tempo" type="number" inputmode="numeric" min="60" max="190" step="1" value="106"><button type="button" id="plus" aria-label="Увеличить темп"><i data-icon="plus"></i></button></div>
    </div>

@@ -4,6 +4,8 @@
 
 ## Stable Audio 3 Small Music
 
+Новые треки в интерфейсе ограничены 10 секундами (стерео WAV 1,76 МБ). Прежние треки и примеры сохраняют исходную длительность.
+
 Новый основной режим использует [Stable Audio 3 Small Music](https://huggingface.co/stabilityai/stable-audio-3-small-music) от Stability AI. В браузере работает [ONNX Q4 от lsb](https://huggingface.co/lsb/stable-audio-3-small-music-onnx/tree/d523962dc41a9c632a4928ff9e02538bb11f1806). Powered by Stability AI. Условия Stability AI и Gemma, источники и авторство указаны в [NOTICE](docs/NOTICE.txt). Проект предназначен для тестирования.
 
 - При первом запуске после нажатия кнопки загружается около 700 МБ с Hugging Face и jsDelivr. Графы модели и токенизатор сохраняются в Cache Storage по мере загрузки. Удаление кеша модели в меню не затрагивает сохранённые WAV. Потребуется современный браузер с WebAssembly SIMD и достаточный объём оперативной памяти.

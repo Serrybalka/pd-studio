@@ -1,5 +1,5 @@
 import {ready,confirmFirst,runStudio,tell,clearCache} from './stable-ui.mjs?v=4';
-import { GENRES,LENGTHS,parse,clamp } from './model.mjs';
+import { GENRES,parse,clamp } from './model.mjs';
 import { illustration,jacket,timeline,peaks } from './art.mjs';
 import demos from './demos.mjs';
 const $=id=>document.getElementById(id);
@@ -71,28 +71,28 @@ $('help').onclick=()=>{
  modal('Как это работает');
  paragraph('Опишите стиль, ритм, настроение и инструменты. Попробуйте «Мягкий дип-хаус, глубокий бас, клавиши и живые ударные, 120 BPM». Ручные настройки имеют приоритет.');
  paragraph('Stable Audio 3 Small Music интерпретирует весь текст. К русскому промпту добавляются английские подсказки. Для точных нюансов попробуйте английский. Хор без слов, стиль и BPM могут отличаться от описания.');
- paragraph('Генерация возможна на процессоре и занимает несколько минут. Оставьте вкладку открытой. На телефонах может не хватить памяти. В разделе «Примеры PD» звучит прежний синтезатор.');
+ paragraph('В этой версии создаются треки по 10 секунд. Генерация возможна на процессоре и занимает несколько минут. Оставьте вкладку открытой. На телефонах может не хватить памяти. В разделе «Примеры PD» звучит прежний синтезатор.');
  paragraph('Созданные треки хранятся только в этом браузере. Для постоянного хранения скачайте WAV. Результаты не появляются в эфире.');
  tell(content);choice('Понятно','check',()=>{});
 };
-let style=-1,bpm=0,seconds=10,energy=-1,voice='auto',idea=0;
+const seconds=10;
+let style=-1,bpm=0,energy=-1,voice='auto',idea=0;
 const input=$('prompt'),options=()=>({prompt:input.value.trim(),seconds,style,bpm,energy,voice});
 const styles=GENRES.map((g,i)=>{
  const b=btn('genre',g,()=>{style=i;sync()});const art=el('canvas');art.setAttribute('aria-hidden','true');jacket(art,i);
  b.prepend(art);b.insertAdjacentHTML('beforeend',icon('check'));$('genres').append(b);return b;
 });
-const lengths=LENGTHS.map(n=>{const b=btn('',n+' с',()=>{seconds=n;sync()});$('length').append(b);return b});
 function sync(){
  const o=options();let p;try{p=parse(o)}catch{p=parse({...o,prompt:'электронная музыка'})}
  $('counter').textContent=input.value.length+' / 500';$('summary').textContent=p.layers.join(' · ');
- styles.forEach((b,i)=>pressed(b,i===p.style));lengths.forEach((b,i)=>pressed(b,LENGTHS[i]===seconds));
+ styles.forEach((b,i)=>pressed(b,i===p.style));
  pressed($('automatic'),style===-1);pressed($('autoTempo'),bpm===0);
  if(document.activeElement!==$('tempo')||!$('tempo').value)$('tempo').value=p.bpm;
  $('drive').value=Math.round(p.energy*100);$('drive').style.setProperty('--val',$('drive').value+'%');
  $('autoDrive').textContent=$('drive').value+' %';$('voice').setAttribute('aria-checked',String(p.vocal));
 }
 function loadOptions(o){
- style=o.style??-1;bpm=o.bpm||0;seconds=o.seconds;energy=o.energy??-1;voice=o.voice??'auto';input.value=o.prompt;sync();
+ style=o.style??-1;bpm=o.bpm||0;energy=o.energy??-1;voice=o.voice??'auto';input.value=o.prompt;sync();
 }
 const ideas=[...demos.map(t=>t.opts),
  {prompt:'Мягкий lo-fi для работы, тёплое электропиано, джазовые аккорды, 84 BPM',seconds:20},
