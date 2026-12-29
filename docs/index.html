@@ -5,14 +5,14 @@
 <meta name="theme-color" content="#101113"><meta name="robots" content="noindex">
 <meta name="description" content="Создайте электронную мелодию по описанию, послушайте и скачайте в WAV.">
 <title>Студия PD · Генератор музыки</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="ui.css?v=1">
-<script type="module" src="app.mjs?v=1"></script>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="ui.css?v=2">
+<script type="module" src="app.mjs?v=2"></script>
 </head>
 <body>
 <header class="wrap">
  <div class="brand"><img src="icon.svg" width="46" height="46" alt="PD">Студия<span>Бета</span></div>
  <div class="tools">
-  <button id="mode" class="pill" aria-haspopup="dialog"><i data-icon="cloud"></i><span id="modeText">На сервере</span><i data-icon="down"></i></button>
+  <button id="mode" class="pill" aria-haspopup="dialog"><i data-icon="cloud"></i><span id="modeText">Stable Audio 3</span><i data-icon="down"></i></button>
   <button id="help" class="pill" aria-label="Как это работает" title="Как это работает"><i data-icon="help"></i><span>Как это работает</span></button>
  </div>
 </header>
@@ -21,7 +21,7 @@
   <div class="line heading"><h1>Новый трек</h1><button type="button" class="textAction" id="idea"><i data-icon="dice"></i>Другой промпт</button></div>
   <div id="box">
    <label class="sr" for="prompt">Описание музыки</label>
-   <textarea required id="prompt" maxlength="500" rows="3" placeholder="Опишите музыку, настроение и инструменты…">Ночной синтвейв, глубокий бас, мягкие клавиши и переливающееся арпеджио, 106 BPM</textarea>
+   <textarea required id="prompt" maxlength="500" rows="3" placeholder="Опишите музыку, настроение и инструменты…">Атмосферный дип-хаус, глубокий бас, мягкие клавиши и живые ударные, 122 BPM</textarea>
    <div class="line meta"><span id="summary"></span><span id="counter"></span></div>
   </div>
   <div class="line section"><h2>Стиль</h2><button class="auto" type="button" id="automatic" aria-pressed="true"><i data-icon="wand"></i>Из описания</button></div>
@@ -37,7 +37,9 @@
    <div class="voiceGroup"><label for="voice">Синт-хор</label><div class="line"><small>Без слов</small><button type="button" id="voice" role="switch" aria-checked="false" aria-label="Синтетический хор без слов"><b></b></button></div></div>
   </div>
   <button id="make" type="submit"><i data-icon="spark"></i><span>Создать трек</span></button>
+  <div id="meter" hidden><time id="elapsedJob"></time><progress max="100" id="bar"></progress><button id="stop" type="button">Отменить</button></div>
   <p id="feedback" aria-live="polite"></p>
+  <button type="button" id="why" hidden>Подробности ошибки</button>
  </form>
  <section class="library" aria-label="Прослушивание и треки">
   <div class="player">
@@ -60,12 +62,12 @@
   </div>
   <div class="line tabs" role="group" aria-label="Список треков">
    <button id="mine">Мои треки <span id="amount">0</span></button>
-   <button id="examples">Примеры</button>
+   <button id="examples">Примеры PD</button>
   </div>
   <div id="playlist"></div>
  </section>
 </main>
-<footer class="wrap line"><span>Product Design Studio</span><span>WAV · Стерео · 32 кГц</span></footer>
+<footer class="wrap line"><span><a href="./NOTICE.txt" target="_blank" rel="noopener">Powered by Stability AI</a></span><span id="format">WAV · Стерео · 44,1 кГц</span></footer>
 <dialog id="dialog" aria-labelledby="modalTitle">
  <div class="line"><h2 id="modalTitle"></h2><button id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div><div id="content"></div>
 </dialog>

@@ -148,3 +148,15 @@ dialog h2{font-size:22px;letter-spacing:-.045em;overflow-wrap:anywhere}
 @media(max-width:355px){
  #mode svg:first-child{display:none}#mode{font-size:11.5px}textarea{min-height:96px}
 }
+footer a,#content a{color:inherit;text-underline-offset:3px}
+footer a{text-decoration:none}footer a:hover{color:white}
+.licenses{display:flex;flex-wrap:wrap;gap:7px 16px}
+#content .translated{font-size:13px;border-left:2px solid #6f782c;padding-left:12px}
+#content button.go{background:var(--active);color:#101113;font-weight:bold;justify-content:center}
+#meter{display:flex;gap:13px;align-items:center;color:#bbbcc4;margin-top:-3px;font-size:13px;font-variant-numeric:tabular-nums}
+#bar{min-width:0;flex:1;height:6px;appearance:none;border:none;border-radius:3px;background:#3c3e42;overflow:hidden}
+#bar::-webkit-progress-bar{background:#3c3e42}
+#bar::-webkit-progress-value{background:var(--active);border-radius:3px;transition:width .24s}
+#bar::-moz-progress-bar{background:var(--active)}
+#stop,#why{color:var(--active);font-size:14px;padding-block:4px}#why{margin-top:-12px}
+@media(max-width:355px){footer{font-size:10px}#content .option{padding:10px}#feedback{font-size:11px}}

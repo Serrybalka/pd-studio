@@ -1,0 +1,10 @@
+Powered by Stability AI
+This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved.
+Stable Audio 3 Small Music (Stability AI) and T5Gemma (Google).
+Browser ONNX conversion by lsb (Q4). No model weights distributed from this repository.
+The client loads the converted model directly from Hugging Face upon request.
+The model is subject to the following terms. Copies accompany the model at:
+https://huggingface.co/lsb/stable-audio-3-small-music-onnx/resolve/d523962dc41a9c632a4928ff9e02538bb11f1806/LICENSE.md
+https://huggingface.co/lsb/stable-audio-3-small-music-onnx/resolve/d523962dc41a9c632a4928ff9e02538bb11f1806/LICENSE_GEMMA.md
+https://stability.ai/use-policy
+https://ai.google.dev/gemma/prohibited_use_policy

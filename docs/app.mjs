@@ -1,3 +1,4 @@
+import {ready,confirmFirst,runStudio,tell,clearCache} from './stable-ui.mjs?v=2';
 import { GENRES,LENGTHS,parse,clamp } from './model.mjs';
 import { illustration,jacket,timeline,peaks } from './art.mjs';
 import demos from './demos.mjs';
@@ -46,29 +47,35 @@ $('close').onclick=()=>box.close();
 box.onclick=e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()}};
 const api='https://pd-studio-wave.netlify.app/api/compose';
 const hosted=location.origin==='https://serrybalka.github.io';
-let local=!hosted||opt('compute')==='device';
+let model=opt('model-v2')||'stable';
+let local=model==='device'||!hosted,stable=model==='stable';
 function showMode(){
- $('modeText').textContent=local?'На устройстве':'На сервере';
- $('mode').querySelector('svg').outerHTML=icon(local?'local':'cloud');
+ $('modeText').textContent=stable?'Stable Audio 3':local?'PD · Браузер':'PD · Сервер';
+ $('mode').querySelector('svg').outerHTML=icon(stable?'spark':local?'local':'cloud');
 }
 showMode();
+function setMode(m){
+ model=m;stable=m==='stable';local=m==='device'||!hosted;put('model-v2',m);showMode();note();
+}
 $('mode').onclick=()=>{
- modal('Где создавать трек');
- paragraph('Оба режима используют одну модель. В браузере сохраняются только ваши треки и их настройки.');
- const a=choice('На сервере','cloud',()=>{local=false;put('compute','server');showMode()});pressed(a,!local);a.disabled=!hosted;
- paragraph('Текст и параметры отправятся в Студию PD на Netlify. Сервер вернёт WAV. Общий тестовый лимит — 20 треков в сутки по UTC.');
- const b=choice('На устройстве','local',()=>{local=true;put('compute','device');showMode()});pressed(b,local);
- paragraph('Браузер создаёт звук сам, без отправки текста. Этот режим также включается, если сервер недоступен или исчерпан лимит.');
+ modal('Модель генерации');
+ const s=choice('Stable Audio 3 Small Music','spark',()=>setMode('stable'));pressed(s,stable);
+ paragraph('Создаёт стереозапись из текста прямо в браузере. Первая загрузка около 700 МБ, затем модель берётся из кеша. Темп и инструменты задают ориентир.');
+ const a=choice('PD · На сервере','cloud',()=>setMode('server'));pressed(a,!stable&&!local);a.disabled=!hosted;
+ const b=choice('PD · На устройстве','local',()=>setMode('device'));pressed(b,!stable&&local);
+ paragraph('Оба режима PD используют прежний лёгкий синтезатор. На сервере текст отправляется в Netlify. После 20 генераций за сутки по UTC или при ошибке PD работает на устройстве.');
+ if(ready()&&!busy)choice('Очистить кеш модели','trash',async()=>{try{await clearCache();note();notify('Кеш модели очищен. Треки сохранены.')}catch{notify('Кеш браузера недоступен')}});
+ tell(content);
 };
 $('help').onclick=()=>{
  modal('Как это работает');
- paragraph('Опишите электронный трек по-русски или по-английски. Укажите жанр, настроение, инструменты и темп. Например, «Спокойный эмбиент, стеклянные колокола, без ударных, 80 BPM».');
- paragraph('Модель PD выбирает ноты и паузы. Встроенный синтезатор собирает стереотрек. Описание разбирается по ключевым словам. Шесть стилей, бас, клавиши, ударные, арпеджио, пэд и хор без слов. Полноценного пения нет.');
- paragraph('Ручные настройки важнее текста. Верните «Из описания» или «Авто», чтобы снова использовать значения из промпта.');
- paragraph('Треки хранятся в этом браузере. Для постоянного хранения скачайте WAV. Результаты не появляются в эфире. При серверной генерации не указывайте личные данные.');
- choice('Понятно','check',()=>{});
+ paragraph('Опишите стиль, ритм, настроение и инструменты. Попробуйте «Мягкий дип-хаус, глубокий бас, клавиши и живые ударные, 120 BPM». Ручные настройки имеют приоритет.');
+ paragraph('Stable Audio 3 Small Music интерпретирует весь текст. К русскому промпту добавляются английские подсказки. Для точных нюансов попробуйте английский. Хор без слов, стиль и BPM могут отличаться от описания.');
+ paragraph('Генерация возможна на процессоре и занимает несколько минут. Оставьте вкладку открытой. На телефонах может не хватить памяти. В разделе «Примеры PD» звучит прежний синтезатор.');
+ paragraph('Созданные треки хранятся только в этом браузере. Для постоянного хранения скачайте WAV. Результаты не появляются в эфире.');
+ tell(content);choice('Понятно','check',()=>{});
 };
-let style=-1,bpm=0,seconds=15,energy=-1,voice='auto',idea=0;
+let style=-1,bpm=0,seconds=10,energy=-1,voice='auto',idea=0;
 const input=$('prompt'),options=()=>({prompt:input.value.trim(),seconds,style,bpm,energy,voice});
 const styles=GENRES.map((g,i)=>{
  const b=btn('genre',g,()=>{style=i;sync()});const art=el('canvas');art.setAttribute('aria-hidden','true');jacket(art,i);
@@ -92,7 +99,7 @@ const ideas=[...demos.map(t=>t.opts),
  {prompt:'Минимал-техно для презентации, упругий бас и сухая бочка, без вокала, 128 BPM',seconds:15},
  {prompt:'Энергичный Drum & Bass, быстрые барабаны, мощный саб и яркие синтезаторы, 174 BPM',seconds:10}];
 $('idea').onclick=()=>loadOptions(ideas[idea=(idea+1)%ideas.length]);
-input.oninput=()=>{sync();if($('feedback').classList.contains('bad'))message('')};
+input.oninput=()=>{sync();if(!busy&&$('feedback').classList.contains('bad'))message('')};
 $('automatic').onclick=()=>{style=-1;sync()};
 $('autoTempo').onclick=()=>{bpm=0;sync()};
 $('autoDrive').onclick=()=>{energy=-1;sync()};
@@ -163,7 +170,11 @@ function removeTrack(t){
 }
 function more(t){
  modal(t.name);paragraph(t.opts.prompt);const p=parse(t.opts);
- paragraph([GENRES[p.style],p.bpm+' BPM',p.seconds+' с',t.demo?'Пример':t.device?'На устройстве':'На сервере'].join(' · '));
+ paragraph([GENRES[p.style],p.bpm+' BPM',p.seconds+' с',t.demo?'Пример PD':t.engine==='stable'?'Stable Audio 3 Small Music':t.device?'PD · Браузер':'PD · Сервер'].join(' · '));
+ if(t.engine==='stable'){
+  paragraph('Подсказка модели');paragraph(t.translated);
+  paragraph('WAV · 44,1 кГц · '+(t.stats.stereo?'стерео':'2 канала')+' · '+t.stats.steps+' шагов · '+t.stats.wall+' с обработки · пик '+t.stats.peak+' дБFS · RMS '+t.stats.rms+' дБFS');
+ }
  choice('Использовать промпт','reuse',()=>reuse(t));
  choice('Скачать WAV','download',()=>download(t));
  if(!t.demo){
@@ -218,7 +229,8 @@ function select(t,start=false){
  audioURL='';previewTime=0;current=t;t.details=parse(t.opts);
  $('song').textContent=t.name;$('total').textContent=time(t.opts.seconds);
  $('info').textContent=GENRES[t.details.style]+' · '+t.details.bpm+' BPM';
- $('kind').textContent=t.demo?'Пример':t.device?'На устройстве':'С сервера';
+ $('kind').textContent=t.demo?'Пример PD':t.engine==='stable'?'Stable Audio 3':t.device?'PD · Браузер':'PD · Сервер';
+ $('format').textContent='WAV · Стерео · '+(t.engine==='stable'?'44,1':'32')+' кГц';
  list();controls();draw();if(start)toggle();
 }
 async function toggle(){
@@ -266,33 +278,49 @@ function nameFor(o){
  const pool=nameSets[parse(o).style],first=pool[o.seed%pool.length];let name=first,i=2;
  while(mine.some(t=>t.name===name))name=first+' '+i++;return name;
 }
-function message(text,error=false){$('feedback').classList.toggle('bad',error);$('feedback').textContent=text}
-function note(){message('Треки сохраняются в этом браузере')}
+function message(text,error=false){$('why').hidden=true;$('feedback').classList.toggle('bad',error);$('feedback').textContent=text}
+function note(){message(stable?(ready()?'Stable Audio 3 · Генерация на устройстве':'На устройстве · Первая загрузка около 700 МБ'):'PD · Треки сохраняются в этом браузере')}
 let busy=false;
 $('maker').onsubmit=async e=>{
  e.preventDefault();if(busy)return;
  const o={...options(),seed:seed()};let device=local,fallback='';
  try{parse(o)}catch{message('Добавьте описание и оставьте хотя бы один инструмент.',true);input.focus();return}
- busy=true;$('make').disabled=true;$('make').classList.add('busy');$('make').innerHTML=icon('load')+'<span>Создаём трек…</span>';
+ const useAI=stable;
+ if(useAI&&!await confirmFirst(o,{modal,paragraph,choice,content,box}))return;
+ busy=true;$('mode').disabled=true;$('make').disabled=true;$('make').classList.add('busy');$('make').innerHTML=icon('load')+'<span>Создаём трек…</span>';
  try{
-  let data;
-  if(!device){
+  let data,additional={};
+  if(useAI){
+   const result=await runStudio(o,message);
+   data=result.buffer;device=true;
+   additional={engine:'stable',stats:result.stats,translated:result.prompt};
+  }else if(!device){
    message('Генерация на сервере · '+seconds+' с музыки');
    try{data=await request(o)}
    catch(err){device=true;fallback=err.message==='429'?'Достигнут лимит сервера':'Сервер недоступен'}
   }
-  if(device){
+  if(!useAI&&device){
    message('Генерация на устройстве');
    data=await render(o,n=>message('Генерация на устройстве · '+Math.round(n*100)+' %'));
   }
   const created=Date.now();
-  const t={id:created+'-'+o.seed,name:nameFor(o),created,device,opts:o,peaks:peaks(data),blob:new Blob([data],{type:'audio/wav'})};
+  const t={id:created+'-'+o.seed,name:nameFor(o),...additional,created,device,opts:o,peaks:peaks(data),blob:new Blob([data],{type:'audio/wav'})};
   mine.unshift(t);library=mine;select(t);$('playlist').scrollTop=0;
   if(innerWidth<=880)document.querySelector('.library').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
-  message(fallback?fallback+'. Трек создан на устройстве.':'Готово · '+(device?'На устройстве':'С сервера')+' · WAV, '+o.seconds+' с');
+  if(useAI)message('Готово · Stable Audio 3 · WAV, '+o.seconds+' с · 44,1 кГц');
+  else message(fallback?fallback+'. Трек создан на устройстве.':'Готово · '+(device?'На устройстве':'С сервера')+' · WAV, '+o.seconds+' с');
   await save(t);
- }catch(err){message('Не удалось собрать звук. Попробуйте ещё раз в обновлённом браузере.',true)}
- finally{busy=false;$('make').disabled=false;$('make').classList.remove('busy');$('make').innerHTML=icon('spark')+'<span>Создать трек</span>'}
+ }catch(err){
+  if(err.name==='AbortError')message('Отменено. Загруженные части модели остались в кеше.');
+  else if(useAI){
+   const network=/HTTP|fetch|network|load failed|aborted/i.test(err.message);
+   message(network?'Не удалось загрузить модель. Проверьте соединение и повторите.':'Не удалось создать трек в Stable Audio 3.',true);
+   $('why').hidden=false;
+   $('why').onclick=()=>{modal('Подробности ошибки');paragraph(err.message);if(err.detail)paragraph(err.detail);
+    paragraph('Повторная попытка использует загруженные части. Для лёгкого режима выберите PD вверху страницы.');};
+  }else message('Не удалось собрать звук. Попробуйте ещё раз в обновлённом браузере.',true);
+ }
+ finally{busy=false;$('mode').disabled=false;$('make').disabled=false;$('make').classList.remove('busy');$('make').innerHTML=icon('spark')+'<span>Создать трек</span>'}
 };
 input.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')$('maker').requestSubmit()};
 note();select(demos[0]);
