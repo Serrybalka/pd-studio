@@ -1,0 +1,10 @@
+[build]
+  ignore = 'test -n "$CACHED_COMMIT_REF" && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- api-site netlify netlify.toml package.json server docs/audio.mjs docs/model.mjs docs/weights.mjs' 
+  publish = "api-site"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
