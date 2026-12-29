@@ -12,34 +12,81 @@ function progress(){
  const mb=Math.floor(modelBytes/1e6);
  show('Файлы модели · '+mb+' из ~683 МБ',Math.min(49,2+Math.floor(mb*47/683)));
 }
-async function file(path,min,max,bytes=true){
+const checksums={
+ "onnx/number_conditioner.onnx": "959b835bca06d6224ff67d13a374adcbb322b85f644ddb1b671618483d4399fc",
+ "onnx/text_encoder_q4_chunk_1.data": "f625dbba3a64be52803dc1e0271a19b72c3faee9098d7f1c538f1d79ce44b048",
+ "onnx/text_encoder_q4.onnx": "8677dd1e78cb0d587323c71228c3cb5cc5665ae859a5a016b3d4d35d9b4c2c00",
+ "onnx/text_encoder_q4_chunk_0.data": "e0ba3442706d7c667737588bdde18f5ea93c586a7f2b9b5e93cb7aab66fb7a84",
+ "onnx/text_encoder_q4_chunk_2.data": "c201c674073d2d50e0be25813634be7fd80f9d0665de383568e4297c99b482b1",
+ "onnx/dit_q4_chunk_0.data": "820a926d7fe530b57858e1f28514e4f73f4b8adace4ea86150af1474ba17e2c4",
+ "onnx/dit_q4_chunk_1.data": "aef2ba5b21b2b075aa4deddd220bdaf3ec62c5d5ec1e0442e289daab8cfc02d8",
+ "onnx/dit_q4_chunk_2.data": "7b18d3acd769c1b071768a4da71f9ade71d75ad1ec49cb043ac899867525b06f",
+ "onnx/decoder_q4.onnx": "c096325b7909ec84ada0b403f66e05c10745799f8ae5daee1f2739d6ff9fccaf",
+ "onnx/decoder_q4_chunk_0.data": "d30ef4db0559ac0cb01d1c92816c6a8fceeb5736194636b3dd8aff2a2c7d2e92",
+ "onnx/dit_q4_chunk_3.data": "4357e4c777f9f90d7e35e805471b7964e7f220716cab92a0c55d1c300f65c622"
+};
+const blockSize=4194304;
+const sizes=[96468992,99614720,99614720,84451328,98304000,99418112,14811136,44894208];
+function lengthOf(path){
+ const m=path.match(/(dit|text_encoder|decoder)_q4_chunk_(\d)\.data$/);
+ return m?sizes[({dit:0,text_encoder:4,decoder:7})[m[1]]+Number(m[2])]:0;
+}
+async function valid(path,ab,min,max){
+ if(ab.byteLength<min||ab.byteLength>max)return false;
+ const sum=checksums[path];if(!sum)return true;
+ const hash=await crypto.subtle.digest('SHA-256',ab);
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')===sum;
+}
+async function file(path,min,max){
  operation=path;
- const url=root+path;
- let r=await cache?.match(url).catch(()=>null);
+ const url=root+path,exact=lengthOf(path),part=i=>url+'?part='+i;
+ let offset=0,bytes,idx=0;
+ const r=await cache?.match(url).catch(()=>null);
  if(r){
   const b=await r.arrayBuffer();
-  if(b.byteLength>=min&&b.byteLength<=max){modelBytes+=b.byteLength;progress();return b}
+  if(await valid(path,b,min,max)){modelBytes+=b.byteLength;progress();return b}
   await cache.delete(url).catch(()=>{});
  }
+ if(exact&&cache){
+  bytes=new Uint8Array(exact);
+  while(offset+blockSize<exact){
+   const b=await cache.match(part(idx)).catch(()=>null);
+   if(!b)break;
+   const buf=await b.arrayBuffer();
+   if(buf.byteLength!==blockSize)break;
+   bytes.set(new Uint8Array(buf),offset);idx++;offset+=blockSize;
+  }
+  modelBytes+=offset;progress();
+ }
+ const clearParts=async()=>{if(cache)while(idx>0)await cache.delete(part(--idx)).catch(()=>{})};
  const controller=new AbortController();
  let timer;
- const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),90000)};
+ const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),120000)};
  reset();
  try{
-  r=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-  if(!r.ok||!r.body)throw Error('HTTP '+r.status);
-  const rd=r.body.getReader(),pieces=[];let n=0,last=0;
+  const headers=offset?{Range:'bytes='+offset+'-'}:{};
+  const res=await fetch(url,{headers,signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!res.ok||!res.body)throw Error('HTTP '+res.status);
+  if(offset&&res.status!==206){modelBytes-=offset;offset=0}
+  const rd=res.body.getReader(),pieces=[];let n=offset,last=0;
   while(true){
    const {done,value}=await rd.read();if(done)break;
-   reset();pieces.push(value);n+=value.byteLength;net+=value.byteLength;modelBytes+=value.byteLength;
-   if(n>max){controller.abort();throw Error('Размер файла превышен')}
+   reset();
+   if(n+value.byteLength>(exact||max)){controller.abort();throw Error('Размер файла превышен')}
+   if(bytes)bytes.set(value,n);else pieces.push(value);
+   n+=value.byteLength;net+=value.byteLength;modelBytes+=value.byteLength;
+   if(bytes&&cache&&cached&&n>=(idx+1)*blockSize&&n<exact){
+    const piece=bytes.slice(idx*blockSize,(idx+1)*blockSize);
+    try{await cache.put(part(idx),new Response(piece));idx++}catch{cached=false}
+   }
    if(performance.now()-last>250){progress();last=performance.now()}
   }
   clearTimeout(timer);
-  if(n<min)throw Error('Неполный файл ('+n+' байт)');
-  const blob=new Blob(pieces);pieces.length=0;
-  if(cache)try{await cache.put(url,new Response(blob))}catch{cached=false}
-  progress();return await blob.arrayBuffer();
+  if(n<min||exact&&n!==exact)throw Error('Неполный файл ('+n+' байт)');
+  const buf=bytes?bytes.buffer:await new Blob(pieces).arrayBuffer();pieces.length=0;
+  if(!await valid(path,buf,min,max)){await clearParts();throw Error('Файл модели повреждён')}
+  if(cache)try{await cache.put(url,new Response(buf));await clearParts()}catch{cached=false}
+  progress();return buf;
  }finally{clearTimeout(timer)}
 }
 const spec=[
@@ -58,15 +105,17 @@ async function prepare(){
  ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=ortpath;ort.env.logLevel='error';
  operation='Токенизатор';
  const {Tokenizer}=await import(tokenizerURL);
+ // Fetch the largest parts first so that short transfers can fill spare slots.
+ const queue=[7,8,9,10,12,5,4,3,0,6,2,11,1,13].map(i=>spec[i]);
  let next=0;
  async function lane(){
   while(next<spec.length){
-   const [path,min,max]=spec[next++];
+   const [path,min,max]=queue[next++];
    try{const b=await file(path,Math.round(min*1e6),Math.ceil(max*1e6));data.set(path,b)}
    catch(e){throw Error(path+': '+e.message)}
   }
  }
- await Promise.all([lane(),lane()]);
+ await Promise.all(Array.from({length:8},()=>lane()));
  operation='Подготовка текста';show(operation,50);
  const json=name=>{const key='tokenizer/'+name+'.json',buf=data.get(key);data.delete(key);return JSON.parse(new TextDecoder().decode(buf))};
  return new Tokenizer(json('tokenizer'),json('tokenizer_config'));
