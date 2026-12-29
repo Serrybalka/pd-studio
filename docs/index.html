@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101113"><meta name="robots" content="noindex">
+<meta name="description" content="Создайте электронную мелодию по описанию, послушайте и скачайте в WAV.">
+<title>Студия PD · Генератор музыки</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="ui.css?v=1">
+<script type="module" src="app.mjs?v=1"></script>
+</head>
+<body>
+<header class="wrap">
+ <div class="brand"><img src="icon.svg" width="46" height="46" alt="PD">Студия<span>Бета</span></div>
+ <div class="tools">
+  <button id="mode" class="pill" aria-haspopup="dialog"><i data-icon="cloud"></i><span id="modeText">На сервере</span><i data-icon="down"></i></button>
+  <button id="help" class="pill" aria-label="Как это работает" title="Как это работает"><i data-icon="help"></i><span>Как это работает</span></button>
+ </div>
+</header>
+<main class="wrap">
+ <form id="maker">
+  <div class="line heading"><h1>Новый трек</h1><button type="button" class="textAction" id="idea"><i data-icon="dice"></i>Другой промпт</button></div>
+  <div id="box">
+   <label class="sr" for="prompt">Описание музыки</label>
+   <textarea required id="prompt" maxlength="500" rows="3" placeholder="Опишите музыку, настроение и инструменты…">Ночной синтвейв, глубокий бас, мягкие клавиши и переливающееся арпеджио, 106 BPM</textarea>
+   <div class="line meta"><span id="summary"></span><span id="counter"></span></div>
+  </div>
+  <div class="line section"><h2>Стиль</h2><button class="auto" type="button" id="automatic" aria-pressed="true"><i data-icon="wand"></i>Из описания</button></div>
+  <div id="genres" role="group" aria-label="Стиль музыки"></div>
+  <div class="settings">
+   <div><h2>Длительность</h2><div class="segment" id="length" role="group" aria-label="Длительность"></div></div>
+   <div><div class="line"><label for="tempo">Темп, BPM</label><button id="autoTempo" type="button">Авто</button></div>
+    <div class="step"><button type="button" id="minus" aria-label="Уменьшить темп"><i data-icon="minus"></i></button><input id="tempo" type="number" inputmode="numeric" min="60" max="190" step="1" value="106"><button type="button" id="plus" aria-label="Увеличить темп"><i data-icon="plus"></i></button></div>
+   </div>
+  </div>
+  <div class="settings bottom">
+   <div><div class="line"><label for="drive">Энергия</label><button id="autoDrive" type="button" title="Вернуть энергию из описания"></button></div><div class="slider"><input id="drive" type="range" min="0" max="100" step="1"></div></div>
+   <div class="voiceGroup"><label for="voice">Синт-хор</label><div class="line"><small>Без слов</small><button type="button" id="voice" role="switch" aria-checked="false" aria-label="Синтетический хор без слов"><b></b></button></div></div>
+  </div>
+  <button id="make" type="submit"><i data-icon="spark"></i><span>Создать трек</span></button>
+  <p id="feedback" aria-live="polite"></p>
+ </form>
+ <section class="library" aria-label="Прослушивание и треки">
+  <div class="player">
+   <div class="line badgeLine"><span id="kind" class="tag">Пример</span><button id="cycle" aria-pressed="false" title="Повторять трек" aria-label="Повторять трек"><i data-icon="repeat"></i></button></div>
+   <canvas id="art" width="1010" height="324" aria-hidden="true"></canvas>
+   <h2 id="song"></h2>
+   <p id="info"></p>
+   <div class="seek"><canvas id="wave" width="1100" height="84"></canvas><input id="seek" type="range" min="0" max="1" step=".001" value="0" aria-label="Перемотать трек"></div>
+   <div class="line time"><time id="elapsed">0:00</time><time id="total"></time></div>
+   <div class="line transport">
+    <button id="reuse" title="Использовать промпт и настройки" aria-label="Использовать промпт и настройки"><i data-icon="reuse"></i></button>
+    <div class="playGroup">
+     <button id="prev" aria-label="Предыдущий трек"><i data-icon="prev"></i></button>
+     <button id="play" aria-label="Воспроизвести"><i data-icon="play"></i></button>
+     <button id="next" aria-label="Следующий трек"><i data-icon="next"></i></button>
+    </div>
+    <button id="download" title="Скачать WAV" aria-label="Скачать WAV"><i data-icon="download"></i></button>
+   </div>
+   <audio id="audio" preload="metadata"></audio>
+  </div>
+  <div class="line tabs" role="group" aria-label="Список треков">
+   <button id="mine">Мои треки <span id="amount">0</span></button>
+   <button id="examples">Примеры</button>
+  </div>
+  <div id="playlist"></div>
+ </section>
+</main>
+<footer class="wrap line"><span>Product Design Studio</span><span>WAV · Стерео · 32 кГц</span></footer>
+<dialog id="dialog" aria-labelledby="modalTitle">
+ <div class="line"><h2 id="modalTitle"></h2><button id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div><div id="content"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Разрешите JavaScript в браузере для работы генератора.</noscript>
+</body></html>
